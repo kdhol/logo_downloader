@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 # Core Domain Logic
 class LogoDownloader:
-    # Class to handle downloading logos from websites
+    """Class to handle downloading logos from websites"""
 
     @staticmethod
     def fetch_logo_url(url):
@@ -37,7 +37,7 @@ class LogoDownloader:
             )  # Return the logo URL or None if not found
         except requests.RequestException as e:
             logger.error(
-                f"Error fetching logo URL from {url}: {e}"
+                "Error fetching logo URL from %s: %s".format(url, e)
             )  # Log error if request fails
             return None
 
@@ -63,31 +63,32 @@ class LogoDownloader:
 
 # Interface for Data Access
 class JSONDataLoader:
-    # Class to handle loading data from JSON files
+    """Class to handle loading data from JSON files"""
 
     @staticmethod
     def load_data(file_path):
-        # Load JSON data from the specified file path
+        """Load JSON data from the specified file path"""
         try:
-            with open(file_path, "r") as json_file:  # Open the JSON file in read mode
+            with open(
+                file_path, "r", encoding="utf-8"
+            ) as json_file:  # Open the JSON file in read mode
                 return json.load(json_file)  # Parse and return the JSON data
         except (FileNotFoundError, json.JSONDecodeError) as e:
-            logger.error(
-                f"Error loading JSON data from {file_path}: {e}"
-            )  # Log error if file is missing or invalid
+            # Log error if file is missing or invalid
+            logger.error("Error loading JSON data from %s: %s", file_path, e)
             return []  # Return an empty list if loading fails
 
 
 # Application Logic
 class LogoService:
-    # Class to manage the overall logo downloading process
+    """Class to manage the overall logo downloading process"""
 
     def __init__(self, downloader, data_loader):
         self.downloader = downloader  # Dependency for downloading logos
         self.data_loader = data_loader  # Dependency for loading JSON data
 
     def process_logos(self, json_file_path, output_folder):
-        # Main method to process logos from JSON file and save them to the output folder
+        """Main method to process logos from JSON file and save them to the output folder"""
 
         if not os.path.exists(output_folder):
             os.makedirs(output_folder)  # Create the output folder if it doesn't exist
@@ -102,7 +103,7 @@ class LogoService:
 
             if not business_name or not business_url:
                 logger.warning(
-                    f"Skipping invalid entry: {entry}"
+                    "Skipping invalid entry: %s", entry
                 )  # Log a warning for missing name or URL
                 continue
 
@@ -122,11 +123,13 @@ class LogoService:
                 logo_url, logo_save_path
             ):
                 logger.info(
-                    f"Logo for '{business_name}' downloaded and saved as {logo_save_path}"
+                    "Logo for %s downloaded and saved as %s",
+                    business_name,
+                    logo_save_path,
                 )  # Log success
             else:
                 logger.warning(
-                    f"No logo found for '{business_name}' or failed to download."
+                    "No logo found for %s or failed to download.", business_name
                 )  # Log failure
 
 
