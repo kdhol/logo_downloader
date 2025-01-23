@@ -6,6 +6,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 from PIL import Image  # Importing Pillow for image processing
+from PIL import ImageEnhance, ImageFilter
 
 # Logger Configuration
 logging.basicConfig(
@@ -21,13 +22,35 @@ class LogoDownloader:
     @staticmethod
     def fetch_logo_url(url):
         try:
-            response = requests.get(url)
+            response = requests.get(url, timeout=10)
             response.raise_for_status()
             soup = BeautifulSoup(response.content, "html.parser")
+
+            # Check for <link rel="icon"> or <link rel="shortcut icon">
             logo_tag = soup.find("link", rel="icon") or soup.find(
                 "link", rel="shortcut icon"
             )
-            return logo_tag.get("href") if logo_tag else None
+            logo_url = logo_tag.get("href") if logo_tag else None
+
+            # Validate logo_url
+            if logo_url and not logo_url.startswith(("http:", "https:")):
+                logo_url = urljoin(url, logo_url)
+
+            # Check for <meta property="og:image"> if favicon not found
+            if not logo_url:
+                og_image = soup.find("meta", property="og:image")
+                if og_image and og_image.get("content"):
+                    logo_url = og_image.get("content")
+
+            # Fallback to default favicon path if no logo found
+            if not logo_url:
+                parsed_url = requests.utils.urlparse(url)
+                logo_url = f"{parsed_url.scheme}://{parsed_url.netloc}/favicon.ico"
+
+            # Validate URL again
+            if not logo_url.startswith(("http:", "https:")):
+                return None  # Return None if URL is invalid
+            return logo_url
         except requests.RequestException as e:
             logger.error("Error fetching logo URL from %s: %s", url, e)
             return None
@@ -35,13 +58,14 @@ class LogoDownloader:
     @staticmethod
     def download_logo_file(logo_url, save_path):
         try:
+            logger.info("trying for %s\n", logo_url)
             response = requests.get(logo_url)
             response.raise_for_status()
             with open(save_path, "wb") as file:
                 file.write(response.content)
             return True
         except requests.RequestException as e:
-            logger.error(f"Error downloading logo file from {logo_url}: {e}")
+            logger.error("Error downloading logo file from \n%s: \n%s", logo_url, e)
             return False
 
 
@@ -59,6 +83,56 @@ class ImageProcessor:
             logger.info("Logo resized and saved at %s", image_path)
         except Exception as e:
             logger.error("Error resizing logo %s: %s", image_path, e)
+
+    @staticmethod
+    def improve_resolution(image_path, scale_factor=2):
+        """
+        Improves the resolution of an image by scaling it up and applying sharpening.
+
+        :param image_path: Path to the image file.
+        :param scale_factor: Factor by which to scale the image dimensions.
+        """
+        try:
+            with Image.open(image_path) as img:
+                # Scale up the image
+                new_width = int(img.width * scale_factor)
+                new_height = int(img.height * scale_factor)
+                img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Apply sharpening filter
+                img = img.filter(
+                    ImageFilter.UnsharpMask(radius=2, percent=150, threshold=3)
+                )
+
+                # Save the improved image
+                img.save(image_path)
+                logger.info(
+                    "Resolution improved and sharpened for %s. New size: %dx%d",
+                    image_path,
+                    new_width,
+                    new_height,
+                )
+        except Exception as e:
+            logger.error("Error improving resolution for %s: %s", image_path, e)
+
+    @staticmethod
+    def process_directory(directory_path, scale_factor=2):
+        """
+        Processes all images in a directory to improve their resolution.
+
+        :param directory_path: Path to the directory containing images.
+        :param scale_factor: Factor by which to scale the image dimensions.
+        """
+        try:
+            for file_name in os.listdir(directory_path):
+                file_path = os.path.join(directory_path, file_name)
+                if os.path.isfile(file_path) and file_name.lower().endswith(
+                    (".png", ".jpg", ".jpeg")
+                ):
+                    logger.info("Processing image: %s", file_name)
+                    ImageProcessor.improve_resolution(file_path, scale_factor)
+        except Exception as e:
+            logger.error("Error processing directory %s: %s", directory_path, e)
 
 
 # Interface for Data Access
@@ -111,6 +185,8 @@ class LogoService:
                 self.image_processor.resize_logo(
                     logo_save_path, output_size
                 )  # Resize the downloaded logo
+
+                self.image_processor.improve_resolution(logo_save_path)
             else:
                 logger.warning(
                     "No logo found for %s or failed to download.", business_name
@@ -119,8 +195,8 @@ class LogoService:
 
 # Main Execution
 if __name__ == "__main__":
-    json_file_path = "companies.json"
-    output_folder = "logos"
+    json_file_path = os.path.join(os.getcwd(), "companies.json")
+    output_folder = os.path.join(os.getcwd(), "logos")
 
     # Initialize services
     downloader = LogoDownloader()

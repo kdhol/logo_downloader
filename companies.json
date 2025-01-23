@@ -1,10 +1,38 @@
 [
-    {
-        "business_name": "youtube",
-        "website_url": "https://www.youtube.com/?gl=IN"
-    },
-    {
-      "business_name": "whatsapp",
-      "website_url": "https://web.whatsapp.com/"
-    }
+  {
+    "business_name": "youtube",
+    "website_url": "https://www.youtube.com/?gl=IN"
+  },
+  {
+    "business_name": "whatsapp",
+    "website_url": "https://web.whatsapp.com/"
+  },
+  {
+    "business_name": "audacity",
+    "website_url": "https://manual.audacityteam.org/"
+  },
+  {
+    "business_name": "deepl",
+    "website_url": "https://www.deepl.com/en/translator"
+  },
+  {
+    "business_name": "Facebook",
+    "website_url": "https://www.facebook.com"
+  },
+  {
+    "business_name": "Netflix",
+    "website_url": "https://www.netflix.com"
+  },
+  {
+    "business_name": "Samsung",
+    "website_url": "https://www.samsung.com"
+  },
+  {
+    "business_name": "Adobe",
+    "website_url": "https://www.adobe.com/de/"
+  },
+  {
+    "business_name": "macd",
+    "website_url": "https://www.mcdonalds.com/de/de-de.html"
+  }
 ]
